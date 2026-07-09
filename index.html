@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Juego: Atrapa los Bichos</title>
+  
+  <!-- Importamos las librerías de Inteligencia Artificial para las manos -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* 🌈 Diseño pensado en neurodivergencia: Paleta de colores pastel, infantil, dulce y elegante */
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap');
+
+    body {
+      margin: 0;
+      padding: 0;
+      /* NUEVO: Degradado mágico y acogedor en índigo profundo, morado y azul noche oscuro */
+      background: linear-gradient(135deg, #0b0f19 0%, #1e1b4b 50%, #2e1065 100%);
+      font-family: 'Nunito', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      color: #f8fafc; /* Color de texto claro para contrastar con el fondo oscuro */
+    }
+
+    #header {
+      text-align: center;
+      padding: 12px;
+      z-index: 10;
+    }
+
+    h1 {
+      margin: 0;
+      /* NUEVO: Color amarillo soleado brillante para que destaque en el fondo oscuro */
+      color: #fef08a; 
+      font-size: 32px;
+      font-weight: 900;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    p {
+      margin: 3px 0 0 0;
+      /* NUEVO: Celeste cielo pastel claro para máxima lectura */
+      color: #bae6fd; 
+      font-size: 16px;
+      font-weight: 800;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    #game-container {
+      position: relative;
+      width: 800px;
+      height: 600px;
+      background: #ffffff;
+      border-radius: 32px; /* Bordes más redondos y amigables */
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4); /* Sombra más pronunciada sobre fondo oscuro */
+      overflow: hidden;
+      border: 6px solid #e0f2fe;
+      cursor: pointer;
+    }
+
+    /* El video se oculta, solo se usa de fuente para el canvas */
+    #videoElement {
+      display: none; 
+    }
+
+    #canvasElement {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #loading {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.95); /* Carga en tono oscuro relajante */
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 20px;
+      color: #38bdf8;
+      z-index: 30;
+    }
+
+    .spinner {
+      border: 6px solid #1e293b;
+      border-top: 6px solid #f472b6; /* Spinner rosa dulce */
+      border-radius: 50%;
+      width: 55px;
+      height: 55px;
+      animation: spin 1.5s linear infinite;
+      margin-bottom: 20px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    #controls-overlay {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      display: flex;
+      gap: 10px;
+      z-index: 15;
+    }
+
+    .info-badge {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 10px 18px;
+      border-radius: 20px;
+      font-size: 18px;
+      font-weight: 900;
+      color: #ec4899; /* Rosa vibrante */
+      border: 3px solid #fbcfe8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    }
+
+    .time-badge {
+      color: #f97316; /* Naranja tierno */
+      border-color: #ffedd5;
+    }
+
+    .sound-btn {
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid #cbd5e1;
+      padding: 10px 18px;
+      border-radius: 20px;
+      font-size: 16px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 900;
+      color: #475569;
+      transition: all 0.2s;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    }
+    
+    .sound-btn:hover {
+      background: #f8fafc;
+      transform: scale(1.05);
+    }
+
+    .sound-btn.muted {
+      color: #ef4444;
+      border-color: #fca5a5;
+    }
+
+    /* --- Modales de Inicio / Fin con Estilo Pastel de Juguete --- */
+    .game-modal {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.85); /* Fondo de modal oscuro translúcido para concentrar la atención */
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 25;
+      padding: 30px;
+      box-sizing: border-box;
+    }
+
+    .modal-content {
+      background: #ffffff;
+      padding: 35px;
+      border-radius: 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      text-align: center;
+      max-width: 480px;
+      width: 100%;
+      border: 6px solid #fbcfe8; /* Borde rosa pastel */
+    }
+
+    .modal-content h2 {
+      margin-top: 0;
+      color: #db2777; /* Rosa fuerte */
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    /* Botones de selección de modo de juego */
+    .mode-selector {
+      display: flex;
+      gap: 10px;
+      margin: 15px 0;
+      justify-content: center;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 16px;
+      border: 3px solid #cbd5e1;
+      font-size: 16px;
+      font-weight: 800;
+      background: #f8fafc;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .mode-btn.active {
+      border-color: #f472b6;
+      background: #fdf2f8;
+      color: #db2777;
+    }
+
+    .modal-content input {
+      width: 100%;
+      padding: 15px;
+      border-radius: 20px;
+      border: 4px solid #cbd5e1;
+      font-size: 18px;
+      font-family: inherit;
+      margin: 10px 0;
+      box-sizing: border-box;
+      outline: none;
+      text-align: center;
+      font-weight: 900;
+      color: #334155;
+      background: #f8fafc;
+    }
+
+    .modal-content input:focus {
+      border-color: #f472b6;
+      background: #fff;
+    }
+
+    .start-btn {
+      background: #4ade80; /* Verde menta dulce */
+      color: white;
+      border: none;
+      padding: 16px 30px;
+      border-radius: 20px;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #22c55e;
+      transition: all 0.1s;
+      width: 100%;
+      margin-top: 15px;
+    }
+
+    .start-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #22c55e;
+    }
+
+    /* Tabla de Clasificación */
+    .ranking-table {
+      width: 100%;
+      margin: 15px 0;
+      border-collapse: collapse;
+    }
+
+    .ranking-table th {
+      color: #64748b;
+      font-size: 14px;
+      border-bottom: 3px solid #f1f5f9;
+      padding-bottom: 8px;
+      font-weight: 800;
+    }
+
+    .ranking-table td {
+      padding: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #475569;
+    }
+
+    .ranking-table tr:first-child td {
+      color: #ca8a04; /* Color miel dorado */
+      font-size: 19px;
+    }
+
+    /* --- Estilos para la firma --- */
+    .fixed { position: fixed; }
+    .bottom-4 { bottom: 1rem; }
+    .right-4 { right: 1.5rem; }
+    .opacity-50 { opacity: 0.4; }
+    .hover\:opacity-100:hover { opacity: 1; }
+    .transition-opacity { transition-property: opacity; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 500ms; }
+    .z-50 { z-index: 50; }
+    .pointer-events-none { pointer-events: none; }
+    .select-none { user-select: none; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .items-end { align-items: flex-end; }
+    .text-\[0\.65rem\] { font-size: 0.65rem; }
+    .text-\[0\.6rem\] { font-size: 0.6rem; }
+    .text-4xl { font-size: 2rem; line-height: 2.2rem; } 
+    .uppercase { text-transform: uppercase; }
+    .tracking-widest { letter-spacing: 0.15em; }
+    .mb-\[-4px\] { margin-bottom: -4px; }
+    .mt-1 { margin-top: 0.25rem; }
+    .text-gray-400 { color: #94a3b8; } 
+    .text-gray-200 { color: #cbd5e1; } /* Un poco más claro en el fondo oscuro */
+    @media print { .print\:hidden { display: none; } }
+  </style>
+</head>
+<body>
+
+  <div id="header">
+    <h1>👐 Atrapa los Bichos</h1>
+    <p>¡Ingresa tu nombre, activa el sonido y cierra tu mano sobre los bichitos para atraparlos! ✊</p>
+  </div>
+
+  <div id="game-container">
+    <!-- Pantalla de carga inicial de MediaPipe -->
+    <div id="loading">
+      <div class="spinner"></div>
+      <span id="loading-text" style="font-weight: 800; font-size: 18px; color: #38bdf8;">Abriendo tu cámara mágica... ✨</span>
+    </div>
+
+    <!-- Modal de Inicio: Registro de Nombre -->
+    <div id="modal-inicio" class="game-modal" style="display: none;">
+      <div class="modal-content">
+        <h2>✨ Modalidad de Juego</h2>
+        
+        <!-- Selector de modos Solitario / Versus -->
+        <div class="mode-selector">
+          <button id="btn-mode-solo" class="mode-btn active">👤 Solitario</button>
+          <button id="btn-mode-versus" class="mode-btn">👥 Versus (2J)</button>
+        </div>
+
+        <!-- Campos dinámicos para nombres -->
+        <div id="wrapper-solo-name">
+          <p style="font-weight: 800; color: #64748b; margin-bottom: 5px;">¿Cómo te llamas, pequeño bichólogo?</p>
+          <input type="text" id="player-name" placeholder="Escribe tu nombre..." maxlength="12" value="Estudiante">
+        </div>
+
+        <div id="wrapper-versus-names" style="display: none;">
+          <p style="font-weight: 800; color: #64748b; margin-bottom: 5px;">¡Ingresen sus nombres para competir!</p>
+          <input type="text" id="player-name-p1" placeholder="🔵 Bichólogo Azul (Mano Izq)" maxlength="12" value="Azul" style="border-color: #38bdf8;">
+          <input type="text" id="player-name-p2" placeholder="🔴 Bichólogo Rojo (Mano Der)" maxlength="12" value="Rojo" style="border-color: #f87171;">
+        </div>
+
+        <button id="btn-start-game" class="start-btn">¡A JUGAR! 🐞</button>
+      </div>
+    </div>
+
+    <!-- Modal de Fin de Juego: Resultados y Ranking -->
+    <div id="modal-fin" class="game-modal" style="display: none;">
+      <div class="modal-content" style="border-color: #c084fc;">
+        <h2 style="color: #a855f7;" id="end-title">🏆 ¡Fin de la Aventura!</h2>
+        
+        <div id="end-summary-solo">
+          <p style="font-weight: 800; color: #64748b;">Excelente trabajo, <strong id="summary-name" style="color: #db2777;">-</strong>. Lograste atrapar:</p>
+          <div style="font-size: 34px; font-weight: 900; color: #a855f7; margin: 10px 0;">
+            🧸 <span id="summary-score">0</span> bichitos
+          </div>
+        </div>
+
+        <div id="end-summary-versus" style="display: none;">
+          <h3 id="versus-winner-announcement" style="color: #10b981; font-size: 24px; font-weight: 900; margin: 10px 0;">👑 ¡Ganador!</h3>
+          <p style="font-weight: 800; color: #64748b;">Resultados de la batalla:</p>
+          <div style="display: flex; justify-content: space-around; font-size: 22px; font-weight: 800; margin: 15px 0;">
+            <span style="color: #38bdf8;">🔵 <span id="end-name-p1">Azul</span>: <span id="end-score-p1" style="font-weight: 900;">0</span></span>
+            <span style="color: #f87171;">🔴 <span id="end-name-p2">Rojo</span>: <span id="end-score-p2" style="font-weight: 900;">0</span></span>
+          </div>
+        </div>
+
+        <h3 style="margin-top: 20px; color: #ec4899; font-weight: 900; margin-bottom: 5px;">⭐ Tabla de Líderes ⭐</h3>
+        <table class="ranking-table">
+          <thead>
+            <tr>
+              <th>Puesto</th>
+              <th>Bichólogo</th>
+              <th>Puntaje</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-body">
+            <!-- Cargado dinámicamente -->
+          </tbody>
+        </table>
+
+        <button id="btn-restart-game" class="start-btn" style="background: #38bdf8; box-shadow: 0 6px 0 #0284c7;">¡Jugar otra vez! 🔄</button>
+      </div>
+    </div>
+    
+    <!-- Controles superiores de estado -->
+    <div id="controls-overlay">
+      <!-- Estadísticas Solitario -->
+      <div id="stats-solo" class="info-badge">Atrapados: <span id="score" style="font-weight: 900;">0</span></div>
+      
+      <!-- Estadísticas Versus -->
+      <div id="stats-versus" class="info-badge" style="display: none; gap: 15px;">
+        <span style="color: #38bdf8;">🔵 <span id="score-name-p1">Azul</span>: <span id="score-p1" style="font-weight: 900;">0</span></span>
+        <span style="border-left: 2px solid #cbd5e1; height: 18px;"></span>
+        <span style="color: #f87171;">🔴 <span id="score-name-p2">Rojo</span>: <span id="score-p2" style="font-weight: 900;">0</span></span>
+      </div>
+
+      <div class="info-badge time-badge">Tiempo: <span id="timer" style="font-weight: 900;">60</span>s</div>
+      <button id="toggle-sound" class="sound-btn">🔊 Sonido: Sí</button>
+    </div>
+
+    <video id="videoElement" autoplay playsinline></video>
+    <canvas id="canvasElement" width="800" height="600"></canvas>
+  </div>
+
+  <!-- Firma de la App -->
+  <div class="fixed bottom-4 right-4 opacity-50 hover:opacity-100 transition-opacity duration-500 z-50 print:hidden pointer-events-none select-none">
+      <div class="flex flex-col items-end">
+          <span class="text-[0.65rem] text-gray-400 uppercase tracking-widest mb-[-4px]">Creada por</span>
+          <span class="text-4xl text-gray-200" style="font-family: 'Brush Script MT', 'Lucida Handwriting', 'Great Vibes', cursive;">Nasslo Muñoz</span>
+          <span class="text-[0.6rem] text-gray-400 tracking-widest uppercase mt-1">Ingeniero Informático</span>
+      </div>
+  </div>
+
+  <script>
+    const videoElement = document.getElementById('videoElement');
+    const canvasElement = document.getElementById('canvasElement');
+    const canvasCtx = canvasElement.getContext('2d');
+    const loadingScreen = document.getElementById('loading');
+    const scoreElement = document.getElementById('score');
+    const timerElement = document.getElementById('timer');
+    const toggleSoundBtn = document.getElementById('toggle-sound');
+
+    // Modales, selectores y botones
+    const modalInicio = document.getElementById('modal-inicio');
+    const modalFin = document.getElementById('modal-fin');
+    const btnStartGame = document.getElementById('btn-start-game');
+    const btnRestartGame = document.getElementById('btn-restart-game');
+    
+    // Controles de Modo
+    const btnModeSolo = document.getElementById('btn-mode-solo');
+    const btnModeVersus = document.getElementById('btn-mode-versus');
+    const wrapperSoloName = document.getElementById('wrapper-solo-name');
+    const wrapperVersusNames = document.getElementById('wrapper-versus-names');
+    
+    // Inputs de Nombres
+    const playerNameInput = document.getElementById('player-name');
+    const playerNameP1Input = document.getElementById('player-name-p1');
+    const playerNameP2Input = document.getElementById('player-name-p2');
+    
+    // Elementos de resumen final
+    const endTitle = document.getElementById('end-title');
+    const endSummarySolo = document.getElementById('end-summary-solo');
+    const endSummaryVersus = document.getElementById('end-summary-versus');
+    const summaryName = document.getElementById('summary-name');
+    const summaryScore = document.getElementById('summary-score');
+    const versusWinnerAnnouncement = document.getElementById('versus-winner-announcement');
+    const endNameP1 = document.getElementById('end-name-p1');
+    const endScoreP1 = document.getElementById('end-score-p1');
+    const endNameP2 = document.getElementById('end-name-p2');
+    const endScoreP2 = document.getElementById('end-score-p2');
+    
+    // Elementos de marcadores en vivo
+    const statsSolo = document.getElementById('stats-solo');
+    const statsVersus = document.getElementById('stats-versus');
+    const scoreNameP1 = document.getElementById('score-name-p1');
+    const scoreNameP2 = document.getElementById('score-name-p2');
+    const scoreP1Element = document.getElementById('score-p1');
+    const scoreP2Element = document.getElementById('score-p2');
+    const rankingBody = document.getElementById('ranking-body');
+
+    // Estados de Juego
+    let gameMode = 'solo'; // 'solo' o 'versus'
+    let score = 0; // Puntaje Solo
+    let scoreP1 = 0; // Puntaje P1 Versus (Mano Izquierda - Azul)
+    let scoreP2 = 0; // Puntaje P2 Versus (Mano Derecha - Rojo)
+    let gameTime = 60; // 60 segundos por ronda
+    let gameInterval = null;
+    let playing = false;
+    let currentPlayerName = "Estudiante";
+    let currentPlayerNameP2 = "Rojo";
+
+    let moscas = [];
+    const NUM_BICHOS_MAX = 5;
+    let soundEnabled = true;
+
+    // Toggles de selección de modo
+    btnModeSolo.onclick = () => {
+      gameMode = 'solo';
+      btnModeSolo.classList.add('active');
+      btnModeVersus.classList.remove('active');
+      wrapperSoloName.style.display = 'block';
+      wrapperVersusNames.style.display = 'none';
+    };
+
+    btnModeVersus.onclick = () => {
+      gameMode = 'versus';
+      btnModeVersus.classList.add('active');
+      btnModeSolo.classList.remove('active');
+      wrapperSoloName.style.display = 'none';
+      wrapperVersusNames.style.display = 'block';
+    };
+
+    // --- SINTETIZADOR DE AUDIO NATIVO ADAPTADO: INFANTIL Y DULCE ---
+    let audioCtx = null;
+    let buzzOsc = null;
+    let buzzLfo = null;
+    let buzzGain = null;
+
+    // Variables de Secuenciador Musical (Web Audio API)
+    let musicInterval = null;
+    const pentatonicScale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50]; 
+
+    // --- HISTORIAL DE ESTADO DE LAS MANOS ---
+    let handStates = {
+      'Left': { wasClosed: false },
+      'Right': { wasClosed: false }
+    };
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      
+      // 1. Zumbido continuo súper tierno
+      buzzGain = audioCtx.createGain();
+      buzzGain.gain.setValueAtTime(0, audioCtx.currentTime);
+      buzzGain.connect(audioCtx.destination);
+
+      buzzOsc = audioCtx.createOscillator();
+      buzzOsc.type = 'triangle';
+      buzzOsc.frequency.setValueAtTime(220, audioCtx.currentTime);
+
+      buzzLfo = audioCtx.createOscillator();
+      buzzLfo.frequency.setValueAtTime(14, audioCtx.currentTime); 
+      
+      const lfoGain = audioCtx.createGain();
+      lfoGain.gain.setValueAtTime(12, audioCtx.currentTime);
+
+      buzzLfo.connect(lfoGain);
+      lfoGain.connect(buzzOsc.frequency);
+      buzzOsc.connect(buzzGain);
+      
+      buzzOsc.start();
+      buzzLfo.start();
+
+      updateBuzzVolume();
+
+      // 2. Melodía infantil tipo Cajita de Música
+      startMusicLoop();
+    }
+
+    function startMusicLoop() {
+      if (musicInterval) clearInterval(musicInterval);
+      
+      musicInterval = setInterval(() => {
+        if (!playing || !soundEnabled || !audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        const noteIndex = Math.floor(Math.random() * pentatonicScale.length);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pentatonicScale[noteIndex], now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1200, now);
+
+        gainNode.gain.setValueAtTime(0, now);
+        gainNode.gain.linearRampToValueAtTime(0.05, now + 0.05);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+        osc.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.7);
+      }, 700);
+    }
+
+    function updateBuzzVolume() {
+      if (!audioCtx || !buzzGain) return;
+      if (soundEnabled && playing) {
+        buzzGain.gain.setTargetAtTime(0.05, audioCtx.currentTime, 0.2);
+      } else {
+        buzzGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+      }
+    }
+
+    // --- EFECTO DE SONIDO: "¡PUIHG!" SINTETIZADO ---
+    function playSplatSound(type) {
+      if (!audioCtx || !soundEnabled) return;
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const now = audioCtx.currentTime;
+      
+      // SÍNTESIS DE "PUIHG"
+      const oscPui = audioCtx.createOscillator();
+      const gainPui = audioCtx.createGain();
+      oscPui.type = 'sine';
+      oscPui.frequency.setValueAtTime(150, now);
+      oscPui.frequency.exponentialRampToValueAtTime(1600, now + 0.08);
+      
+      gainPui.gain.setValueAtTime(0.35, now);
+      gainPui.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+      
+      oscPui.connect(gainPui);
+      gainPui.connect(audioCtx.destination);
+      oscPui.start(now);
+      oscPui.stop(now + 0.08);
+
+      const oscHg = audioCtx.createOscillator();
+      const gainHg = audioCtx.createGain();
+      const filterHg = audioCtx.createBiquadFilter();
+      
+      oscHg.type = 'triangle';
+      oscHg.frequency.setValueAtTime(450, now + 0.04);
+      oscHg.frequency.exponentialRampToValueAtTime(45, now + 0.25);
+      
+      filterHg.type = 'lowpass';
+      filterHg.frequency.setValueAtTime(600, now);
+      filterHg.frequency.exponentialRampToValueAtTime(80, now + 0.25);
+
+      gainHg.gain.setValueAtTime(0, now);
+      gainHg.gain.setValueAtTime(0.4, now + 0.04);
+      gainHg.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+      oscHg.connect(filterHg);
+      filterHg.connect(gainHg);
+      gainHg.connect(audioCtx.destination);
+      
+      oscHg.start(now + 0.04);
+      oscHg.stop(now + 0.26);
+
+      if (type === 'raton') {
+        const oscSqueak = audioCtx.createOscillator();
+        const gainSqueak = audioCtx.createGain();
+        oscSqueak.type = 'sine';
+        oscSqueak.frequency.setValueAtTime(1300, now);
+        oscSqueak.frequency.exponentialRampToValueAtTime(1700, now + 0.1);
+        gainSqueak.gain.setValueAtTime(0.12, now);
+        gainSqueak.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        oscSqueak.connect(gainSqueak);
+        gainSqueak.connect(audioCtx.destination);
+        oscSqueak.start(now);
+        oscSqueak.stop(now + 0.11);
+      }
+    }
+
+    // Inicializadores de audio por interacción
+    document.getElementById('game-container').addEventListener('click', () => {
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      updateBuzzVolume();
+    });
+
+    toggleSoundBtn.onclick = (e) => {
+      e.stopPropagation();
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      soundEnabled = !soundEnabled;
+      if (soundEnabled) {
+        toggleSoundBtn.innerText = "🔊 Sonido: Sí";
+        toggleSoundBtn.classList.remove('muted');
+      } else {
+        toggleSoundBtn.innerText = "🔇 Sonido: No";
+        toggleSoundBtn.classList.add('muted');
+      }
+      updateBuzzVolume();
+    };
+
+
+    // --- CLASE BICHO CON COLORES INFANTILES PRECIOSOS ---
+    class Mosca {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        // En versus, sumamos los puntajes de ambos para escalar la dificultad
+        const activeScore = (gameMode === 'versus') ? (scoreP1 + scoreP2) : score;
+
+        if (activeScore >= 30) {
+          const r = Math.random();
+          if (r < 0.25) this.type = 'mosca';
+          else if (r < 0.5) this.type = 'abeja';
+          else if (r < 0.75) this.type = 'arana';
+          else this.type = 'raton';
+        } else if (activeScore >= 20) {
+          const r = Math.random();
+          if (r < 0.35) this.type = 'mosca';
+          else if (r < 0.7) this.type = 'abeja';
+          else this.type = 'arana';
+        } else if (activeScore >= 10) {
+          this.type = Math.random() < 0.5 ? 'mosca' : 'abeja';
+        } else {
+          this.type = 'mosca';
+        }
+
+        this.angle = 0;
+        this.state = 'volando';
+        this.size = 58;
+
+        if (this.type === 'raton') {
+          this.x = Math.random() < 0.5 ? -50 : canvasElement.width + 50;
+          this.y = canvasElement.height - 70;
+          const speedFactor = 1.0 + (activeScore * 0.04);
+          this.vx = (this.x < 0 ? 1 : -1) * (Math.random() * 2.5 + 2.0) * speedFactor;
+          this.vy = 0;
+        } 
+        else if (this.type === 'arana') {
+          this.x = Math.random() * (canvasElement.width - 240) + 120;
+          this.y = -50;
+          this.targetY = Math.random() * (canvasElement.height - 250) + 100;
+          
+          const speedFactor = 1.0 + (activeScore * 0.03);
+          this.vx = (Math.random() - 0.5) * 1.5 * speedFactor;
+          this.vy = 2.5 * speedFactor;
+          this.swingTime = Math.random() * 100;
+        } 
+        else {
+          this.baseX = Math.random() * (canvasElement.width - 240) + 120;
+          this.baseY = Math.random() * (canvasElement.height - 240) + 120;
+          this.x = this.baseX;
+          this.y = this.baseY;
+
+          const speedFactor = 1.0 + (activeScore * 0.05); 
+          this.vx = (Math.random() - 0.5) * 2.3 * speedFactor; 
+          this.vy = (Math.random() - 0.5) * 1.9 * speedFactor;
+          this.time = Math.random() * 100;
+        }
+      }
+
+      update() {
+        const activeScore = (gameMode === 'versus') ? (scoreP1 + scoreP2) : score;
+
+        if (this.state === 'volando') {
+          if (this.type === 'raton') {
+            this.x += this.vx;
+            if ((this.vx > 0 && this.x > canvasElement.width + 60) || 
+                (this.vx < 0 && this.x < -60)) {
+              this.reset();
+            }
+          } 
+          else if (this.type === 'arana') {
+            this.swingTime += 0.05;
+            if (this.y < this.targetY) {
+              this.y += this.vy;
+            } else {
+              this.x += Math.sin(this.swingTime) * 1.5;
+              this.y = this.targetY + Math.cos(this.swingTime) * 15;
+            }
+
+            if (this.x < 60 || this.x > canvasElement.width - 60) this.vx *= -1;
+          } 
+          else {
+            const timeIncrement = 0.04 + (activeScore * 0.001);
+            this.time += Math.min(timeIncrement, 0.12);
+            
+            this.baseX += this.vx;
+            this.baseY += this.vy;
+
+            this.x = this.baseX + Math.sin(this.time * 2.8) * 45;
+            this.y = this.baseY + Math.cos(this.time * 2.2) * 45;
+
+            if (this.baseX < 90 || this.baseX > canvasElement.width - 90) {
+              this.vx *= -1;
+            }
+            if (this.baseY < 90 || this.baseY > canvasElement.height - 90) {
+              this.vy *= -1;
+            }
+          }
+          
+        } else if (this.state === 'cayendo') {
+          this.y += 14; 
+          this.angle += 0.15;
+          
+          if (this.y > canvasElement.height + 60) {
+            this.reset();
+          }
+        }
+      }
+
+      draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+
+        if (this.type === 'arana' && this.state === 'volando') {
+          ctx.restore();
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(this.x, 0);
+          ctx.lineTo(this.x, this.y);
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+          ctx.stroke();
+          ctx.restore();
+          ctx.save();
+          ctx.translate(this.x, this.y);
+          ctx.rotate(this.angle);
+        }
+
+        if (this.type === 'mosca') {
+          if (this.state === 'volando') {
+            const wingFlap = Math.sin(this.time * 35) * 0.22;
+            ctx.fillStyle = "rgba(224, 242, 254, 0.92)";
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+            ctx.lineWidth = 3;
+
+            ctx.beginPath(); 
+            ctx.ellipse(-30, -24, 38, 20, -Math.PI/4 + wingFlap, 0, 2*Math.PI); 
+            ctx.fill(); ctx.stroke();
+
+            ctx.beginPath(); 
+            ctx.ellipse(28, -24, 38, 20, Math.PI/4 - wingFlap, 0, 2*Math.PI); 
+            ctx.fill(); ctx.stroke();
+          }
+
+          ctx.fillStyle = "#c084fc"; 
+          ctx.beginPath(); ctx.arc(0, 0, 30, 0, 2 * Math.PI); ctx.fill();
+
+          ctx.fillStyle = "#a855f7"; 
+          ctx.beginPath(); ctx.arc(0, -24, 21, 0, 2 * Math.PI); ctx.fill();
+
+          ctx.fillStyle = "#fbcfe8";
+          ctx.beginPath(); ctx.arc(-12, -28, 11, 0, 2*Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(12, -28, 11, 0, 2*Math.PI); ctx.fill();
+          ctx.fillStyle = "#db2777"; 
+          ctx.beginPath(); ctx.arc(-12, -28, 5, 0, 2*Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(12, -28, 5, 0, 2*Math.PI); ctx.fill();
+        } 
+        
+        else if (this.type === 'abeja') {
+          if (this.state === 'volando') {
+            const wingFlap = Math.sin(this.time * 38) * 0.25;
+            ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+            ctx.strokeStyle = "#e0f2fe";
+            ctx.lineWidth = 3;
+
+            ctx.beginPath();
+            ctx.ellipse(-26, -24, 32, 16, -Math.PI/5 + wingFlap, 0, 2*Math.PI);
+            ctx.fill(); ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(24, -24, 32, 16, Math.PI/5 - wingFlap, 0, 2*Math.PI);
+            ctx.fill(); ctx.stroke();
+          }
+
+          ctx.fillStyle = "#451a03"; 
+          ctx.beginPath(); ctx.arc(0, 0, 31, 0, 2 * Math.PI); ctx.fill();
+
+          ctx.fillStyle = "#fef08a"; 
+          ctx.beginPath(); ctx.ellipse(0, -10, 25, 8, 0, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(0, 10, 25, 8, 0, 0, Math.PI*2); ctx.fill();
+
+          ctx.fillStyle = "#451a03";
+          ctx.beginPath(); ctx.arc(0, -26, 18, 0, 2 * Math.PI); ctx.fill();
+
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#451a03";
+          ctx.beginPath(); ctx.moveTo(-8, -40); ctx.quadraticCurveTo(-15, -50, -22, -45); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(8, -40); ctx.quadraticCurveTo(15, -50, 22, -45); ctx.stroke();
+
+          ctx.fillStyle = "white";
+          ctx.beginPath(); ctx.arc(-7, -28, 6, 0, 2*Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(7, -28, 6, 0, 2*Math.PI); ctx.fill();
+          ctx.fillStyle = "black";
+          ctx.beginPath(); ctx.arc(-7, -28, 3, 0, 2*Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(7, -28, 3, 0, 2*Math.PI); ctx.fill();
+        } 
+        
+        else if (this.type === 'arana') {
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = "#db2777"; 
+          
+          const legSwing = Math.sin(this.swingTime * 5) * 4;
+          const legsY = [-10, 0, 10, 20];
+          legsY.forEach((ly, index) => {
+            const swingOffset = index % 2 === 0 ? legSwing : -legSwing;
+            ctx.beginPath();
+            ctx.moveTo(-20, ly);
+            ctx.quadraticCurveTo(-45, ly - 20 + swingOffset, -52, ly + 10);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(20, ly);
+            ctx.quadraticCurveTo(45, ly - 20 - swingOffset, 52, ly + 10);
+            ctx.stroke();
+          });
+
+          ctx.fillStyle = "#f472b6"; 
+          ctx.beginPath(); ctx.arc(0, 0, 28, 0, 2 * Math.PI); ctx.fill();
+
+          ctx.fillStyle = "#db2777";
+          ctx.beginPath(); ctx.arc(0, 18, 16, 0, 2 * Math.PI); ctx.fill();
+
+          ctx.fillStyle = "#fef08a";
+          ctx.beginPath(); ctx.arc(-6, 20, 4, 0, 2*Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(6, 20, 4, 0, 2*Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(-11, 14, 3, 0, 2*Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(11, 14, 3, 0, 2*Math.PI); ctx.fill();
+        } 
+        
+        else if (this.type === 'raton') {
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#fbcfe8"; 
+          ctx.lineCap = "round";
+          const tailWiggle = Math.sin(this.x * 0.15) * 8;
+          ctx.beginPath();
+          if (this.vx > 0) {
+            ctx.moveTo(-30, 10);
+            ctx.quadraticCurveTo(-45, 15 + tailWiggle, -60, 20 + tailWiggle);
+          } else {
+            ctx.moveTo(30, 10);
+            ctx.quadraticCurveTo(45, 15 + tailWiggle, 60, 20 + tailWiggle);
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = "#fb923c"; 
+          ctx.beginPath();
+          ctx.ellipse(0, 5, 34, 22, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const earOffsetX = this.vx > 0 ? 10 : -10;
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath(); ctx.arc(-15 + earOffsetX, -16, 12, 0, 2*Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(15 + earOffsetX, -16, 12, 0, 2*Math.PI); ctx.fill();
+          ctx.fillStyle = "#ffedd5";
+          ctx.beginPath(); ctx.arc(-15 + earOffsetX, -16, 8, 0, 2*Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(15 + earOffsetX, -16, 8, 0, 2*Math.PI); ctx.fill();
+
+          const noseOffsetX = this.vx > 0 ? 32 : -32;
+          ctx.fillStyle = "#db2777"; 
+          ctx.beginPath(); ctx.arc(noseOffsetX, 8, 6, 0, 2*Math.PI); ctx.fill();
+
+          const eyeOffsetX = this.vx > 0 ? 16 : -16;
+          ctx.fillStyle = "black";
+          ctx.beginPath(); ctx.arc(eyeOffsetX, 2, 4, 0, 2*Math.PI); ctx.fill();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    // Inicializar bichos en escena
+    for (let i = 0; i < NUM_BICHOS_MAX; i++) {
+      moscas.push(new Mosca());
+    }
+
+    // --- FILTRADO Y PROCESAMIENTO DE PRECISIÓN DE MANOS ---
+    function getStableHandCenter(landmarks) {
+      const stableIndices = [0, 5, 9, 13, 17];
+      let sumX = 0;
+      let sumY = 0;
+      stableIndices.forEach(idx => {
+        sumX += landmarks[idx].x;
+        sumY += landmarks[idx].y;
+      });
+      return {
+        x: (sumX / stableIndices.length) * canvasElement.width,
+        y: (sumY / stableIndices.length) * canvasElement.height
+      };
+    }
+
+    // --- DETECTOR INTELIGENTE DE MANO CERRADA (PUÑO) ---
+    function isHandClosed(landmarks) {
+      const wrist = landmarks[0];
+      const mcpMiddle = landmarks[9];
+      const mcpIndex = landmarks[5];
+      const mcpRing = landmarks[13];
+      const mcpPinky = landmarks[17];
+      
+      const tipIndex = landmarks[8];
+      const tipMiddle = landmarks[12];
+      const tipRing = landmarks[16];
+      const tipPinky = landmarks[20];
+      
+      const handScale = Math.hypot(wrist.x - mcpMiddle.x, wrist.y - mcpMiddle.y);
+      if (handScale === 0) return false;
+      
+      const dIndex = Math.hypot(tipIndex.x - mcpIndex.x, tipIndex.y - mcpIndex.y) / handScale;
+      const dMiddle = Math.hypot(tipMiddle.x - mcpMiddle.x, tipMiddle.y - mcpMiddle.y) / handScale;
+      const dRing = Math.hypot(tipRing.x - mcpRing.x, tipRing.y - mcpRing.y) / handScale;
+      const dPinky = Math.hypot(tipPinky.x - mcpPinky.x, tipPinky.y - mcpPinky.y) / handScale;
+      
+      const avgDist = (dIndex + dMiddle + dRing + dPinky) / 4;
+      
+      return avgDist < 0.65;
+    }
+
+    let smoothedManos = [];
+
+    // --- LÓGICA DE DIBUJO Y DETECCIÓN ---
+    function onResults(results) {
+      if (loadingScreen.style.display !== 'none') {
+        loadingScreen.style.display = 'none';
+        modalInicio.style.display = 'flex'; 
+      }
+
+      canvasCtx.save();
+      canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+
+      canvasCtx.globalAlpha = 0.94; 
+      canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+      canvasCtx.globalAlpha = 1.0;
+
+      // Actualizar y dibujar bichos
+      moscas.forEach(m => {
+        m.update();
+        m.draw(canvasCtx);
+      });
+
+      let activeHandsThisFrame = {};
+
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        let rawManos = [];
+        for (let i = 0; i < results.multiHandLandmarks.length; i++) {
+          const landmarks = results.multiHandLandmarks[i];
+          const handedness = results.multiHandedness[i].label; // 'Left' o 'Right'
+          
+          const center = getStableHandCenter(landmarks);
+          const closed = isHandClosed(landmarks);
+          
+          activeHandsThisFrame[handedness] = { center, closed };
+          rawManos.push({ center, closed, label: handedness });
+        }
+
+        if (smoothedManos.length !== rawManos.length) {
+          smoothedManos = rawManos;
+        } else {
+          for (let i = 0; i < rawManos.length; i++) {
+            smoothedManos[i].center.x += (rawManos[i].center.x - smoothedManos[i].center.x) * 0.45;
+            smoothedManos[i].center.y += (rawManos[i].center.y - smoothedManos[i].center.y) * 0.45;
+            smoothedManos[i].closed = rawManos[i].closed;
+            smoothedManos[i].label = rawManos[i].label;
+          }
+        }
+
+        // Dibujar indicadores visuales sobre cada mano detectada
+        smoothedManos.forEach(mano => {
+          canvasCtx.beginPath();
+          canvasCtx.arc(mano.center.x, mano.center.y, mano.closed ? 25 : 38, 0, 2 * Math.PI);
+          
+          let fillStyle = "rgba(244, 114, 182, 0.55)"; 
+          let ringStyle = "rgba(254, 240, 138, 0.35)"; 
+          let borderStyle = "rgba(251, 191, 36, 0.8)";
+
+          if (gameMode === 'versus') {
+            // Diferenciamos los colores por jugador en el modo Versus
+            if (mano.label === 'Left') { // Jugador 1 (Azul) - Mano Izquierda
+              fillStyle = mano.closed ? "rgba(34, 197, 94, 0.75)" : "rgba(56, 189, 248, 0.55)"; 
+              ringStyle = "rgba(186, 230, 253, 0.35)";
+              borderStyle = "rgba(2, 132, 199, 0.8)";
+            } else { // Jugador 2 (Rojo) - Mano Derecha
+              fillStyle = mano.closed ? "rgba(34, 197, 94, 0.75)" : "rgba(248, 113, 113, 0.55)"; 
+              ringStyle = "rgba(fee2e2, 0.35)";
+              borderStyle = "rgba(239, 68, 68, 0.8)";
+            }
+          } else {
+            // Modo Solitario
+            if (mano.closed) {
+              fillStyle = "rgba(74, 222, 128, 0.75)";
+            } else {
+              fillStyle = "rgba(244, 114, 182, 0.55)"; 
+            }
+          }
+          
+          canvasCtx.fillStyle = fillStyle;
+          canvasCtx.fill();
+          canvasCtx.lineWidth = 4;
+          canvasCtx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+          canvasCtx.stroke();
+
+          // Efecto de anillo de captura mágico alrededor del puño cerrado
+          if (mano.closed) {
+            canvasCtx.beginPath();
+            canvasCtx.arc(mano.center.x, mano.center.y, 75, 0, 2 * Math.PI);
+            canvasCtx.fillStyle = ringStyle;
+            canvasCtx.fill();
+            canvasCtx.lineWidth = 4;
+            canvasCtx.strokeStyle = borderStyle;
+            canvasCtx.stroke();
+
+            // Etiquetado de jugador sobre la mano para guiar en Versus
+            if (gameMode === 'versus') {
+              canvasCtx.fillStyle = "white";
+              canvasCtx.font = "900 14px 'Nunito'";
+              canvasCtx.textAlign = "center";
+              canvasCtx.shadowColor = "rgba(0,0,0,0.5)";
+              canvasCtx.shadowBlur = 4;
+              canvasCtx.fillText(mano.label === 'Left' ? "P1 Azul" : "P2 Rojo", mano.center.x, mano.center.y - 45);
+              canvasCtx.shadowBlur = 0;
+            }
+          }
+        });
+      } else {
+        smoothedManos = [];
+      }
+
+      // --- EVALUACIÓN DE CAPTURA INDEPENDIENTE ---
+      if (playing) {
+        for (let label in activeHandsThisFrame) {
+          const currentHand = activeHandsThisFrame[label];
+          const prevState = handStates[label] || { wasClosed: false };
+
+          if (currentHand.closed && !prevState.wasClosed) {
+            moscas.forEach(m => {
+              if (m.state === 'volando') {
+                const distBicho = Math.hypot(currentHand.center.x - m.x, currentHand.center.y - m.y);
+                
+                if (distBicho < m.size + 90) { 
+                  m.state = 'cayendo'; 
+                  
+                  if (gameMode === 'versus') {
+                    if (label === 'Left') { // P1 Azul
+                      scoreP1++;
+                      scoreP1Element.innerText = scoreP1;
+                    } else { // P2 Rojo
+                      scoreP2++;
+                      scoreP2Element.innerText = scoreP2;
+                    }
+                  } else { // Solitario
+                    score++;
+                    scoreElement.innerText = score;
+                  }
+                  
+                  playSplatSound(m.type); // Reproduce "¡PUIHG!"
+                }
+              }
+            });
+          }
+
+          handStates[label] = { wasClosed: currentHand.closed };
+        }
+
+        for (let label in handStates) {
+          if (!activeHandsThisFrame[label]) {
+            handStates[label] = { wasClosed: false };
+          }
+        }
+      }
+
+      canvasCtx.restore();
+    }
+
+    // --- CONFIGURACIÓN DE MEDIAPIPE HANDS ---
+    const hands = new Hands({locateFile: (file) => {
+      return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+    }});
+
+    hands.setOptions({
+      maxNumHands: 2,
+      modelComplexity: 1, 
+      minDetectionConfidence: 0.65,
+      minTrackingConfidence: 0.65,
+      selfieMode: true
+    });
+
+    hands.onResults(onResults);
+
+    // --- CONFIGURACIÓN DE LA CÁMARA ---
+    const camera = new Camera(videoElement, {
+      onFrame: async () => {
+        await hands.send({image: videoElement});
+      },
+      width: 800,
+      height: 600
+    });
+
+    camera.start().catch(err => {
+      loadingScreen.innerHTML = "<span style='color:#ef4444; font-weight:800; text-align:center;'>¡Ups! Necesitamos permiso para usar la cámara para jugar.</span>";
+    });
+
+    // --- SISTEMA DE RANKING (LOCALSTORAGE) ---
+    function saveScoreToRanking(name, score) {
+      let ranking = JSON.parse(localStorage.getItem('atrapaBichosRanking') || '[]');
+      ranking.push({ name: name, score: score });
+      ranking.sort((a, b) => b.score - a.score);
+      ranking = ranking.slice(0, 5);
+      localStorage.setItem('atrapaBichosRanking', JSON.stringify(ranking));
+    }
+
+    function renderRankingTable() {
+      const ranking = JSON.parse(localStorage.getItem('atrapaBichosRanking') || '[]');
+      rankingBody.innerHTML = '';
+      
+      if (ranking.length === 0) {
+        rankingBody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#94a3b8;">¡Aún no hay puntajes registrados!</td></tr>`;
+        return;
+      }
+
+      ranking.forEach((entry, idx) => {
+        let medal = idx + 1;
+        if (idx === 0) medal = "🥇";
+        else if (idx === 1) medal = "🥈";
+        else if (idx === 2) medal = "🥉";
+
+        rankingBody.innerHTML += `
+          <tr>
+            <td>${medal}</td>
+            <td>${entry.name}</td>
+            <td>${entry.score} pts</td>
+          </tr>
+        `;
+      });
+    }
+
+    // --- LÓGICA DE CONTROL DEL JUEGO ---
+    function startGame() {
+      score = 0;
+      scoreP1 = 0;
+      scoreP2 = 0;
+      gameTime = 60;
+      playing = true;
+
+      // Obtener nombres según modalidad
+      if (gameMode === 'versus') {
+        currentPlayerName = playerNameP1Input.value.trim() || "Azul";
+        currentPlayerNameP2 = playerNameP2Input.value.trim() || "Rojo";
+
+        scoreNameP1.innerText = currentPlayerName;
+        scoreNameP2.innerText = currentPlayerNameP2;
+        scoreP1Element.innerText = 0;
+        scoreP2Element.innerText = 0;
+
+        statsSolo.style.display = 'none';
+        statsVersus.style.display = 'flex';
+      } else {
+        currentPlayerName = playerNameInput.value.trim() || "Estudiante";
+        scoreElement.innerText = 0;
+
+        statsSolo.style.display = 'flex';
+        statsVersus.style.display = 'none';
+      }
+
+      timerElement.innerText = gameTime;
+
+      modalInicio.style.display = 'none';
+      modalFin.style.display = 'none';
+
+      moscas.forEach(m => m.reset());
+
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      updateBuzzVolume();
+
+      clearInterval(gameInterval);
+      gameInterval = setInterval(() => {
+        gameTime--;
+        timerElement.innerText = gameTime;
+
+        if (gameTime <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      playing = false;
+      clearInterval(gameInterval);
+      updateBuzzVolume();
+
+      // Desplegar resultados correspondientes a la modalidad
+      if (gameMode === 'versus') {
+        endSummarySolo.style.display = 'none';
+        endSummaryVersus.style.display = 'block';
+
+        endNameP1.innerText = currentPlayerName;
+        endScoreP1.innerText = scoreP1;
+        endNameP2.innerText = currentPlayerNameP2;
+        endScoreP2.innerText = scoreP2;
+
+        // Determinar ganador
+        if (scoreP1 > scoreP2) {
+          versusWinnerAnnouncement.innerText = `👑 ¡Ganador: ${currentPlayerName} (Azul)! 🎉`;
+          versusWinnerAnnouncement.style.color = "#38bdf8";
+          endTitle.innerText = "🏆 ¡Batalla Terminada!";
+          saveScoreToRanking(`${currentPlayerName} 🔵`, scoreP1);
+        } else if (scoreP2 > scoreP1) {
+          versusWinnerAnnouncement.innerText = `👑 ¡Ganador: ${currentPlayerNameP2} (Rojo)! 🎉`;
+          versusWinnerAnnouncement.style.color = "#f87171";
+          endTitle.innerText = "🏆 ¡Batalla Terminada!";
+          saveScoreToRanking(`${currentPlayerNameP2} 🔴`, scoreP2);
+        } else {
+          versusWinnerAnnouncement.innerText = "🤝 ¡Es un empate de gigantes! 🤝";
+          versusWinnerAnnouncement.style.color = "#a855f7";
+          endTitle.innerText = "🏆 ¡Batalla Terminada!";
+          saveScoreToRanking(`${currentPlayerName} 🤝`, scoreP1);
+        }
+      } else {
+        endSummarySolo.style.display = 'block';
+        endSummaryVersus.style.display = 'none';
+        endTitle.innerText = "🏆 ¡Fin de la Aventura!";
+
+        summaryName.innerText = currentPlayerName;
+        summaryScore.innerText = score;
+        saveScoreToRanking(currentPlayerName, score);
+      }
+      
+      renderRankingTable();
+      modalFin.style.display = 'flex';
+    }
+
+    btnStartGame.onclick = () => {
+      startGame();
+    };
+
+    btnRestartGame.onclick = () => {
+      modalFin.style.display = 'none';
+      modalInicio.style.display = 'flex';
+    };
+
+  </script>
+</body>
+</html>
