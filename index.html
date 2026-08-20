@@ -29,12 +29,12 @@
         --bg-light: #2e1065;
     }
 
+    /* Aseguramos que el cuerpo no se desborde en móviles */
     body, html {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      /* Prevenir scroll tipo rebote en móviles */
       overscroll-behavior-y: none;
       background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-mid) 50%, var(--bg-light) 100%);
       font-family: 'Nunito', sans-serif;
@@ -42,22 +42,23 @@
       flex-direction: column;
       align-items: center;
       color: #f8fafc;
-      overflow: hidden; /* Evitar barras de scroll */
+      overflow: hidden; /* Clave: Previene barras de scroll en móviles */
     }
 
     #header {
       text-align: center;
-      padding: 10px 15px;
+      padding: 10px 15px; /* Reducimos padding en móvil */
       z-index: 10;
       width: 100%;
       box-sizing: border-box;
-      flex-shrink: 0; /* Prevenir que el header se encoja */
+      flex-shrink: 0;
     }
 
+    /* Títulos más dinámicos */
     h1 {
       margin: 0;
       color: #fef08a; 
-      font-size: clamp(24px, 4vw, 32px); /* Fuente fluida responsiva */
+      font-size: clamp(20px, 5vw, 32px); /* Un poco más pequeño en móvil */
       font-weight: 900;
       text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
     }
@@ -65,50 +66,57 @@
     p {
       margin: 3px 0 0 0;
       color: #bae6fd; 
-      font-size: clamp(12px, 2.5vw, 16px);
+      font-size: clamp(11px, 3vw, 16px);
       font-weight: 800;
       text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.4);
     }
 
+    /* El contenedor del juego ahora es totalmente fluido */
     #game-container {
       position: relative;
-      /* Ocupa el resto del espacio disponible, pero con límites */
-      flex-grow: 1;
-      width: 100%;
-      max-width: 1200px; /* Limite en pantallas muy anchas */
-      background: #ffffff;
-      /* Bordes responsivos: rectos en móvil, curvos en desktop */
+      flex-grow: 1; /* Toma todo el espacio sobrante */
+      width: 100%; /* 100% en móviles */
+      max-width: 1200px;
+      background: #000; /* Fondo negro para que no resalten bordes raros */
+      
+      /* En móviles: sin bordes ni redondeos para aprovechar 100% la pantalla */
       border-radius: 0; 
+      border: none;
+      
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
       overflow: hidden;
-      border: none;
-      border-top: 4px solid #e0f2fe;
-      border-bottom: 4px solid #e0f2fe;
-      cursor: pointer;
       display: flex;
       justify-content: center;
       align-items: center;
+      /* Ajuste fino para móviles: restamos un poquito abajo si hay barras de navegación */
+      margin-bottom: max(env(safe-area-inset-bottom), 10px); 
     }
 
+    /* Comportamiento para Tablets/PC: Volvemos a poner los bordes lindos */
     @media (min-width: 768px) {
         #game-container {
-            width: 95%;
+            width: 95%; /* Ya no es 100% pegado al borde */
+            height: calc(100% - 120px); /* Restamos el header */
             margin-bottom: 20px;
             border-radius: 32px;
             border: 6px solid #e0f2fe;
+            background: #ffffff;
         }
+        #header { padding: 15px; }
     }
 
     #videoElement {
       display: none; 
     }
 
+    /* El Canvas es la clave. cover recorta sutilmente para rellenar */
     #canvasElement {
-      /* El canvas debe llenar el contenedor manteniendo proporción */
       width: 100%;
       height: 100%;
-      object-fit: cover; /* Recorta los bordes si es necesario para llenar la pantalla */
+      object-fit: cover; /* Garantiza que siempre llene el espacio sin deformarse */
       display: block;
+      /* Reforzamos el volteo horizontal solo si es necesario visualmente, 
+         pero el JS ya lo hace internamente. Lo quitamos por seguridad. */
     }
 
     #loading {
@@ -119,7 +127,7 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      font-size: clamp(16px, 3vw, 20px);
+      font-size: clamp(14px, 4vw, 20px); /* Ajuste de texto de carga */
       color: #38bdf8;
       z-index: 30;
       text-align: center;
@@ -127,13 +135,13 @@
     }
 
     .spinner {
-      border: 6px solid #1e293b;
-      border-top: 6px solid #f472b6;
+      border: 5px solid #1e293b;
+      border-top: 5px solid #f472b6;
       border-radius: 50%;
-      width: 55px;
-      height: 55px;
-      animation: spin 1.5s linear infinite;
-      margin-bottom: 20px;
+      width: 45px; /* Ligeramente más chico */
+      height: 45px;
+      animation: spin 1s linear infinite;
+      margin-bottom: 15px;
     }
 
     @keyframes spin {
@@ -141,38 +149,50 @@
       100% { transform: rotate(360deg); }
     }
 
+    /* Controles superpuestos (HUD) */
     #controls-overlay {
       position: absolute;
-      top: 15px;
-      left: 15px;
-      right: 15px;
+      top: 10px; /* Más pegado al borde en móviles */
+      left: 10px;
+      right: 10px;
       display: flex;
-      flex-wrap: wrap; /* Permitir que los botones bajen si no caben */
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 5px; /* Menos gap en móviles */
       z-index: 15;
       justify-content: space-between;
-      pointer-events: none; /* Dejar pasar clics al canvas */
+      pointer-events: none; 
+    }
+
+    @media (min-width: 768px) {
+        #controls-overlay { top: 15px; left: 15px; right: 15px; gap: 10px; }
     }
 
     .controls-group {
         display: flex;
-        gap: 10px;
-        pointer-events: auto; /* Reactivar clics en los grupos */
+        gap: 5px;
+        pointer-events: auto; 
     }
+    
+    @media (min-width: 768px) { .controls-group { gap: 10px; } }
 
+    /* Ajustamos los "badges" de puntuación para que quepan en pantallas chicas */
     .info-badge {
-      background: rgba(255, 255, 255, 0.95);
-      padding: 8px 14px;
-      border-radius: 20px;
-      font-size: clamp(14px, 2.5vw, 18px);
+      background: rgba(255, 255, 255, 0.92);
+      padding: 6px 10px;
+      border-radius: 16px;
+      font-size: clamp(12px, 3.5vw, 18px); /* Responsivo brutal */
       font-weight: 900;
       color: #ec4899;
-      border: 3px solid #fbcfe8;
+      border: 2px solid #fbcfe8;
       display: flex;
       align-items: center;
-      gap: 6px;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      gap: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
       backdrop-filter: blur(4px);
+    }
+    
+    @media (min-width: 768px) {
+        .info-badge { padding: 8px 14px; border-width: 3px; border-radius: 20px; gap: 6px; }
     }
 
     .time-badge {
@@ -181,24 +201,23 @@
     }
 
     .sound-btn {
-      background: rgba(255, 255, 255, 0.95);
-      border: 3px solid #cbd5e1;
-      padding: 8px 14px;
-      border-radius: 20px;
-      font-size: clamp(12px, 2vw, 16px);
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid #cbd5e1;
+      padding: 6px 10px;
+      border-radius: 16px;
+      font-size: clamp(14px, 3.5vw, 16px);
       cursor: pointer;
-      font-family: inherit;
       font-weight: 900;
-      color: #475569;
       transition: all 0.2s;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
       pointer-events: auto;
     }
     
+    @media (min-width: 768px) { .sound-btn { padding: 8px 14px; border-width: 3px; border-radius: 20px; } }
+
     .sound-btn:hover { background: #f8fafc; transform: scale(1.05); }
     .sound-btn.muted { color: #ef4444; border-color: #fca5a5; }
 
-    /* Modales responsivos */
+    /* Modales responsivos mejorados */
     .game-modal {
       position: absolute;
       inset: 0;
@@ -208,71 +227,78 @@
       justify-content: center;
       align-items: center;
       z-index: 25;
-      padding: 20px;
+      padding: 15px; /* Más ajustado para móviles */
       box-sizing: border-box;
       backdrop-filter: blur(5px);
     }
 
     .modal-content {
       background: #ffffff;
-      padding: clamp(20px, 4vw, 35px);
-      border-radius: 32px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      padding: clamp(15px, 4vw, 35px);
+      border-radius: 24px; /* Un poco menos redondo en móviles */
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
       text-align: center;
-      max-width: 480px;
+      max-width: 420px; /* Reducimos max-width para forzar mejor adaptabilidad */
       width: 100%;
-      border: 6px solid #fbcfe8;
-      max-height: 90vh; /* Prevenir que salga de pantalla */
-      overflow-y: auto; /* Scroll si el contenido es muy largo */
+      border: 4px solid #fbcfe8; /* Borde más fino en móviles */
+      max-height: 95vh; 
+      overflow-y: auto; 
+    }
+    
+    @media (min-width: 768px) {
+         .modal-content { border-radius: 32px; max-width: 480px; border-width: 6px; }
     }
 
     .modal-content h2 {
       margin-top: 0;
       color: #db2777;
-      font-size: clamp(22px, 4vw, 28px);
+      font-size: clamp(18px, 5vw, 28px);
       font-weight: 900;
     }
 
     .mode-selector {
       display: flex;
-      gap: 10px;
-      margin: 15px 0;
+      gap: 8px;
+      margin: 10px 0;
       justify-content: center;
-      flex-wrap: wrap; /* Apilar en móviles muy pequeños */
+      flex-direction: row; /* Mantener en fila si es posible */
+    }
+    
+    /* En pantallas ULTRA pequeñas (como iPhone SE antiguo), apilamos botones */
+    @media (max-width: 360px) {
+        .mode-selector { flex-direction: column; }
     }
 
     .mode-btn {
       flex: 1;
-      min-width: 120px;
-      padding: 12px;
-      border-radius: 16px;
-      border: 3px solid #cbd5e1;
-      font-size: clamp(14px, 2.5vw, 16px);
+      padding: 10px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      font-size: clamp(12px, 3.5vw, 16px);
       font-weight: 800;
       background: #f8fafc;
       color: #475569;
       cursor: pointer;
       transition: all 0.2s;
-      font-family: inherit;
     }
 
     .mode-btn.active { border-color: #f472b6; background: #fdf2f8; color: #db2777; }
 
     .modal-content input {
       width: 100%;
-      padding: 15px;
-      border-radius: 20px;
-      border: 4px solid #cbd5e1;
-      font-size: 16px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 3px solid #cbd5e1;
+      font-size: 15px;
       font-family: inherit;
-      margin: 10px 0;
+      margin: 8px 0;
       box-sizing: border-box;
       outline: none;
       text-align: center;
       font-weight: 900;
       color: #334155;
       background: #f8fafc;
-      -webkit-appearance: none; /* Eliminar estilos nativos iOS */
+      -webkit-appearance: none; 
     }
 
     .modal-content input:focus { border-color: #f472b6; background: #fff; }
@@ -281,31 +307,35 @@
       background: #4ade80;
       color: white;
       border: none;
-      padding: 16px 20px;
-      border-radius: 20px;
-      font-size: clamp(16px, 3vw, 20px);
+      padding: 14px 16px;
+      border-radius: 16px;
+      font-size: clamp(15px, 4vw, 20px);
       font-weight: 900;
       cursor: pointer;
-      box-shadow: 0 6px 0 #22c55e;
+      box-shadow: 0 4px 0 #22c55e; /* Menos sombra en móvil */
       transition: all 0.1s;
       width: 100%;
-      margin-top: 15px;
+      margin-top: 10px;
       -webkit-tap-highlight-color: transparent;
     }
+    
+    @media (min-width: 768px) {
+        .start-btn { padding: 16px 20px; border-radius: 20px; box-shadow: 0 6px 0 #22c55e; margin-top: 15px; }
+    }
 
-    .start-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #22c55e; }
+    .start-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #22c55e; }
 
-    /* Ranking Table */
-    .ranking-table { width: 100%; margin: 15px 0; border-collapse: collapse; }
-    .ranking-table th { color: #64748b; font-size: 13px; border-bottom: 3px solid #f1f5f9; padding-bottom: 8px; font-weight: 800; }
-    .ranking-table td { padding: 8px 4px; font-size: clamp(14px, 2.5vw, 16px); font-weight: 800; color: #475569; }
-    .ranking-table tr:first-child td { color: #ca8a04; font-size: clamp(16px, 3vw, 19px); }
+    /* Ranking Table Adaptada */
+    .ranking-table { width: 100%; margin: 10px 0; border-collapse: collapse; }
+    .ranking-table th { color: #64748b; font-size: 11px; border-bottom: 2px solid #f1f5f9; padding-bottom: 6px; font-weight: 800; }
+    .ranking-table td { padding: 6px 2px; font-size: clamp(12px, 3.5vw, 16px); font-weight: 800; color: #475569; }
+    .ranking-table tr:first-child td { color: #ca8a04; font-size: clamp(14px, 4vw, 19px); }
 
-    /* Firma Corporativa */
+    /* Firma Corporativa (Ajustada para que no tape UI en móviles) */
     .company-signature {
         position: fixed;
-        bottom: 1rem;
-        right: 1rem;
+        bottom: 10px;
+        right: 10px;
         opacity: 0.6;
         transition: opacity 0.3s ease;
         z-index: 50;
@@ -314,10 +344,10 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 4px;
+        gap: 2px; /* Menos gap en móvil */
         background: rgba(15, 23, 42, 0.4);
-        padding: 8px 12px;
-        border-radius: 12px;
+        padding: 6px 8px; /* Menos padding */
+        border-radius: 10px;
         backdrop-filter: blur(4px);
     }
     
@@ -325,10 +355,11 @@
     
     @media (max-width: 768px) {
         .company-signature {
-            bottom: 0.5rem;
-            right: 0.5rem;
-            transform: scale(0.8);
+            /* En móviles muy chicos, la achicamos y la movemos para que no tape los botones o bichos caídos */
+            transform: scale(0.7); 
             transform-origin: bottom right;
+            bottom: 5px;
+            right: 5px;
         }
     }
     
@@ -351,12 +382,12 @@
       visibility: hidden;
     }
     #splash-logo {
-      width: 160px;
-      height: 160px;
+      width: clamp(120px, 30vw, 180px); /* El logo escala dependiendo del dispositivo */
+      height: auto;
       object-fit: contain;
       animation: pulseLogo 2s infinite;
       filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5));
-      border-radius: 32px;
+      border-radius: 20%;
     }
     @keyframes pulseLogo {
       0% { transform: scale(1); }
